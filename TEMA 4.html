@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>El ADN de tu Trabajo · App Completa (Test + Reto + Flashcards + Diccionario + Casos)</title>
+<style>
+:root{
+  --bg1:#667eea; --bg2:#764ba2;
+  --card:#ffffff; --text:#222;
+  --primary:#667eea; --primary2:#5568d9;
+  --muted:#9ca3af; --ok:#22c55e; --bad:#ef4444; --warn:#f59e0b;
+  --soft:#eef2ff; --soft2:#f8fafc;
+}
+*{box-sizing:border-box}
+body{
+  font-family:system-ui,-apple-system,"Segoe UI",sans-serif;
+  background:linear-gradient(135deg,var(--bg1),var(--bg2));
+  margin:0; padding:20px; color:var(--text);
+}
+.container{
+  max-width:980px; margin:0 auto;
+  background:var(--card);
+  padding:22px; border-radius:18px;
+  box-shadow:0 12px 30px rgba(0,0,0,.18);
+}
+h1,h2,h3{margin:0 0 10px; text-align:center}
+h1{color:#4b4b9f}
+p.lead{text-align:center; margin:0 0 14px; color:#444}
+.row{display:flex; gap:12px; flex-wrap:wrap}
+.col{flex:1 1 280px}
+.btn{
+  display:block; width:100%;
+  padding:14px; margin:10px 0;
+  background:var(--primary); color:#fff;
+  border:none; border-radius:12px;
+  cursor:pointer; font-size:16px;
+  transition:transform .15s ease, background .25s ease;
+}
+.btn:hover{background:var(--primary2); transform:scale(1.01)}
+.btn.secondary{background:var(--muted)}
+.btn.ghost{background:var(--soft); color:#2b2b2b}
+.btn.small{padding:10px; font-size:14px; margin:6px 0}
+.hidden{display:none}
+.option{
+  background:#f1f5f9; color:#333; text-align:left;
+}
+.option:hover{background:#e2e8f0}
+.option:disabled{opacity:.92; cursor:not-allowed}
+.correct{background-color:var(--ok)!important; color:#fff}
+.wrong{background-color:var(--bad)!important; color:#fff}
+.progress{
+  display:flex; justify-content:space-between; gap:10px;
+  font-size:.92em; align-items:center; margin-bottom:10px; flex-wrap:wrap;
+}
+.pill{background:#f1f5f9; border-radius:999px; padding:6px 10px}
+.kpi{display:flex; gap:10px; flex-wrap:wrap; justify-content:center; margin-top:6px}
+.kpi .pill{background:var(--soft)}
+.feedback{
+  margin-top:10px; padding:10px; border-radius:12px;
+  font-weight:900; text-align:center; background:var(--soft2);
+  border:1px solid var(--soft);
+}
+.feedback.ok{border-color:#bbf7d0}
+.feedback.bad{border-color:#fecaca}
+hr{border:none; border-top:1px solid var(--soft); margin:14px 0}
+.smallnote{text-align:center; color:#555; font-size:.95em; margin:6px 0 0}
+
+/* toast */
+#toastWrap{
+  position:fixed; left:50%; top:18px; transform:translateX(-50%);
+  z-index:9999; pointer-events:none;
+  display:flex; flex-direction:column; gap:10px; align-items:center;
+}
+.toast{
+  pointer-events:none; min-width:240px; max-width:92vw;
+  background:rgba(255,255,255,.95); backdrop-filter:blur(6px);
+  border-radius:999px; padding:10px 14px;
+  box-shadow:0 10px 25px rgba(0,0,0,.18);
+  font-weight:900;
+  animation:pop .22s ease, floatUp .95s ease forwards;
+}
+@keyframes pop{from{transform:translateY(-6px) scale(.96);opacity:0}to{transform:translateY(0) scale(1);opacity:1}}
+@keyframes floatUp{to{transform:translateY(-10px);opacity:0}}
+
+/* flashcards */
+.card{perspective:1000px; height:260px; cursor:pointer; margin:12px 0}
+.card-inner{position:relative; width:100%; height:100%; text-align:center; transition:transform .6s; transform-style:preserve-3d}
+.flipped .card-inner{transform:rotateY(180deg)}
+.card-front,.card-back{
+  position:absolute; width:100%; height:100%;
+  backface-visibility:hidden;
+  display:flex; align-items:center; justify-content:center;
+  padding:22px; border-radius:16px; font-size:18px; line-height:1.25;
+}
+.card-front{background:#4f46e5; color:#fff}
+.card-back{background:var(--warn); color:#fff; transform:rotateY(180deg)}
+
+/* dictionary */
+.deflist{max-height:480px; overflow:auto; padding-right:6px}
+.def-item{background:var(--soft2); border-radius:12px; padding:12px; margin-bottom:10px; border:1px solid var(--soft)}
+.def-item b{color:#4f46e5}
+
+.tabs{display:flex; gap:10px; flex-wrap:wrap; justify-content:center; margin:6px 0 2px}
+.tab{
+  border:1px solid #e5e7eb; background:#fff;
+  padding:8px 12px; border-radius:999px;
+  cursor:pointer; font-weight:800;
+}
+.tab.active{background:var(--soft); border-color:#c7d2fe}
+
+/* final */
+.medal{font-size:72px; text-align:center; margin:6px 0}
+.finalCard{
+  background:var(--soft2);
+  border:1px solid var(--soft);
+  border-radius:16px;
+  padding:14px;
+}
+.finalGrid{display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:10px; margin-top:10px}
+.switchRow{display:flex; justify-content:center; gap:10px; flex-wrap:wrap; margin-top:10px}
+.switch{
+  display:inline-flex; align-items:center; gap:10px;
+  padding:10px 12px; border-radius:999px;
+  background:var(--soft); border:1px solid #c7d2fe; font-weight:800;
+}
+.switch input{transform:scale(1.15)}
+footer{text-align:center; font-size:.78em; margin-top:14px; color:#e5e7eb}
+</style>
+</head>
+<body>
+<div id="toastWrap"></div>
+
+<div class="container" id="menu">
+  <h1>🧬 El ADN de tu Trabajo</h1>
+  <p class="lead">Repasa Derecho Laboral jugando (IPE I) · <b>Test + Reto + Flashcards + Diccionario + Casos</b></p>
+
+  <div class="kpi">
+    <span class="pill">🏆 Récord Test: <b id="bestScore">0/50</b></span>
+    <span class="pill">🔥 Récord racha: <b id="bestStreak">0</b></span>
+    <span class="pill">🏆 Récord Casos: <b id="bestCases">0/15</b></span>
+  </div>
+
+  <div class="switchRow">
+    <label class="switch">
+      🔊 Sonido
+      <input type="checkbox" id="soundToggle" checked />
+    </label>
+    <label class="switch">
+      💬 Mensajes
+      <input type="checkbox" id="toastToggle" checked />
+    </label>
+  </div>
+
+  <div class="row">
+    <div class="col">
+      <button class="btn" onclick="startQuiz(false)">📝 Simulacro Test (50)</button>
+      <button class="btn ghost" onclick="startQuiz(true)">🎯 Modo Reto (baraja preguntas + opciones)</button>
+      <button class="btn" onclick="startCases()">⚖️ Casos Prácticos (15)</button>
+    </div>
+    <div class="col">
+      <button class="btn" onclick="startFlashcards('defs')">🧠 Flashcards (Definiciones)</button>
+      <button class="btn ghost" onclick="startFlashcards('qa')">⚡ Flashcards (Pregunta→Respuesta)</button>
+      <button class="btn" onclick="showDefinitions()">📖 Diccionario (con pestañas)</button>
+    </div>
+  </div>
+
+  <hr />
+  <p class="smallnote">Tip: en <b>Modo Reto</b> se guardan récord y racha en este dispositivo. Los <b>Casos</b> entrenan razonamiento.</p>
+</div>
+
+<!-- QUIZ -->
+<div class="container hidden" id="quiz">
+  <div class="progress">
+    <span class="pill" id="q-progress"></span>
+    <span class="pill">⭐ Puntos: <b id="score">0</b></span>
+    <span class="pill">🔥 Racha: <b id="streak">0</b></span>
+    <span class="pill" id="modePill">📝 Simulacro</span>
+  </div>
+
+  <h3 id="question-text"></h3>
+  <div id="options-container"></div>
+  <div id="feedback" class="feedback hidden"></div>
+
+  <div class="row">
+    <div class="col"><button class="btn hidden" id="next-btn" onclick="nextQuestion()">➡️ Siguiente</button></div>
+    <div class="col"><button class="btn secondary" onclick="goHome()">🏠 Menú</button></div>
+  </div>
+</div>
+
+<!-- CASES -->
+<div class="container hidden" id="cases">
+  <div class="progress">
+    <span class="pill" id="c-progress"></span>
+    <span class="pill">⭐ Aciertos: <b id="c-score">0</b></span>
+    <span class="pill" id="c-modePill">⚖️ Casos Prácticos</span>
+  </div>
+
+  <div class="finalCard">
+    <div style="font-weight:900; margin-bottom:8px">📌 Escenario</div>
+    <div id="case-scenario" style="color:#333; line-height:1.35"></div>
+  </div>
+
+  <h3 id="case-q" style="margin-top:12px"></h3>
+  <div id="case-options"></div>
+  <div id="case-expl" class="feedback hidden"></div>
+
+  <div class="row">
+    <div class="col"><button class="btn hidden" id="case-next" onclick="nextCase()">➡️ Siguiente caso</button></div>
+    <div class="col"><button class="btn secondary" onclick="goHome()">🏠 Menú</button></div>
+  </div>
+</div>
+
+<!-- FLASHCARDS -->
+<div class="container hidden" id="flashcards">
+  <h3 id="fcTitle">🧠 Flashcards</h3>
+  <p class="lead" id="fcLead">Pulsa la tarjeta para girarla. Usa “Otra tarjeta” para avanzar.</p>
+
+  <div class="tabs">
+    <button class="tab" id="tabDefs" onclick="switchDeck('defs')">Definiciones</button>
+    <button class="tab" id="tabQA" onclick="switchDeck('qa')">Pregunta→Respuesta</button>
+  </div>
+
+  <div class="progress">
+    <span class="pill">📌 Tarjeta: <b id="fcProg">1/1</b></span>
+    <span class="pill">🗂️ Mazo: <b id="fcDeckName">—</b></span>
+    <span class="pill">🔀 Barajar: <b id="fcShuffleState">Sí</b></span>
+  </div>
+
+  <div class="card" id="cardEl" onclick="this.classList.toggle('flipped')">
+    <div class="card-inner">
+      <div class="card-front" id="fc-front"></div>
+      <div class="card-back" id="fc-back"></div>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="col"><button class="btn" onclick="nextCard()">🔄 Otra tarjeta</button></div>
+    <div class="col"><button class="btn ghost" onclick="reshuffleCards()">🔀 Barajar mazo</button></div>
+  </div>
+
+  <button class="btn secondary" onclick="goHome()">🏠 Menú</button>
+</div>
+
+<!-- DICTIONARY -->
+<div class="container hidden" id="definitions">
+  <h3>📖 Diccionario</h3>
+  <p class="lead">Filtra por tipo y desliza para repasar rápido.</p>
+  <div class="tabs">
+    <button class="tab active" id="dictAll" onclick="renderDictionary('all')">Todo</button>
+    <button class="tab" id="dictDefs" onclick="renderDictionary('defs')">Definiciones</button>
+    <button class="tab" id="dictQA" onclick="renderDictionary('qa')">Pregunta→Respuesta</button>
+  </div>
+  <div id="def-list" class="deflist"></div>
+  <button class="btn secondary" onclick="goHome()">🏠 Menú</button>
+</div>
+
+<!-- FINAL -->
+<div class="container hidden" id="final">
+  <h2>🏁 Resultado Final</h2>
+  <div id="finalMedal" class="medal">🥉</div>
+  <p class="lead" id="finalTitle">—</p>
+
+  <div class="finalGrid">
+    <div class="finalCard">
+      <div style="font-weight:900">📊 Puntuación</div>
+      <div id="finalScore" style="font-size:20px; font-weight:900; margin-top:6px">0/0</div>
+    </div>
+    <div class="finalCard" id="finalExtraCard">
+      <div style="font-weight:900">🔥 Racha</div>
+      <div id="finalExtra" style="font-size:20px; font-weight:900; margin-top:6px">0</div>
+    </div>
+    <div class="finalCard">
+      <div style="font-weight:900">🏆 Récord en este dispositivo</div>
+      <div id="finalBest" style="margin-top:6px"></div>
+    </div>
+  </div>
+
+  <hr />
+  <div class="row">
+    <div class="col"><button class="btn" onclick="replay()">🔁 Repetir</button></div>
+    <div class="col"><button class="btn secondary" onclick="goHome()">🏠 Menú</button></div>
+  </div>
+</div>
+
+<footer>Hecho para practicar · IPE I</footer>
+
+<script>
+/* ---------------- SETTINGS ---------------- */
+const soundToggle = document.getElementById('soundToggle');
+const toastToggle = document.getElementById('toastToggle');
+const settings = JSON.parse(localStorage.getItem('adn_settings') || '{"sound":true,"toasts":true}');
+soundToggle.checked = !!settings.sound;
+toastToggle.checked = !!settings.toasts;
+soundToggle.addEventListener('change', ()=>saveSettings());
+toastToggle.addEventListener('change', ()=>saveSettings());
+function saveSettings(){
+  localStorage.setItem('adn_settings', JSON.stringify({sound: soundToggle.checked, toasts: toastToggle.checked}));
+}
+
+/* ---------------- SOUNDS (offline via WebAudio) ---------------- */
+let audioCtx = null;
+function playTone(freq, durationMs, type){
+  if(!soundToggle.checked) return;
+  try{
+    if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const o = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    o.type = type || 'sine';
+    o.frequency.value = freq;
+    g.gain.value = 0.08;
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start();
+    setTimeout(()=>{ o.stop(); }, durationMs);
+  }catch(e){ /* ignore */ }
+}
+function sCorrect(){ playTone(880, 120, 'triangle'); playTone(1320, 120, 'triangle'); }
+function sWrong(){ playTone(220, 180, 'sawtooth'); }
+function sEnd(){ playTone(523, 160, 'sine'); setTimeout(()=>playTone(659, 160, 'sine'), 170); setTimeout(()=>playTone(784, 220, 'sine'), 340); }
+
+/* ---------------- TOAST ---------------- */
+function showToast(text){
+  if(!toastToggle.checked) return;
+  const wrap = document.getElementById('toastWrap');
+  const el = document.createElement('div');
+  el.className='toast';
+  el.textContent=text;
+  wrap.appendChild(el);
+  setTimeout(()=>el.remove(), 980);
+}
+
+/* ---------------- DATA ---------------- */
+const questionsBase = [
+    { q: "¿Qué define principalmente al Derecho Laboral?", options: ["Derecho sancionador", "Derecho tuitivo (protector)", "Derecho empresarial", "Derecho internacional"], ans: 1 },
+    { q: "¿Por qué surge el Derecho Laboral?", options: ["Ganar más dinero", "Equilibrar poder empresario-trabajador", "Poder sindical", "Eliminar autónomos"], ans: 1 },
+    { q: "¿Cuántos requisitos definen la relación laboral?", options: ["3", "4", "5", "Infinitos"], ans: 2 },
+    { q: "El requisito de 'Personalidad' implica:", options: ["Buena actitud", "Trabajo personal sin sustitutos", "Marca personal", "Elección por simpatía"], ans: 1 },
+    { q: "Si trabajas bajo amenaza, falla el requisito de:", options: ["Retribución", "Ajenidad", "Dependencia", "Voluntariedad"], ans: 3 },
+    { q: "¿Qué es la 'Ajenidad en los Frutos'?", options: ["Trabajador se queda el producto", "Producto pertenece a la empresa", "Vender lo recolectado", "Empresario no es dueño"], ans: 1 },
+    { q: "¿Qué es la 'Ajenidad en los Riesgos'?", options: ["Sin beneficios no cobras", "Cobras salario ajeno a la marcha de la empresa", "Pagas desperfectos", "Riesgo compartido"], ans: 1 },
+    { q: "Sin salario (Retribución), la relación es:", options: ["Voluntariado (No laboral)", "Laboral de aprendizaje", "Laboral gratuita", "Depende del convenio"], ans: 0 },
+    { q: "El requisito de 'Dependencia' implica:", options: ["Dependencia emocional", "Estar bajo dirección de la empresa", "Usar herramientas propias", "Elegir horario"], ans: 1 },
+    { q: "Indicio claro de Dependencia:", options: ["Horario fijo impuesto", "Ordenador propio", "Factura con IVA", "Rechazar trabajos"], ans: 0 },
+    { q: "¿Qué es un 'Falso Autónomo'?", options: ["Autónomo real", "Fraude de ley (laboral encubierto)", "Contrato temporal", "Autónomo rico"], ans: 1 },
+    { q: "Diferencia Falso Autónomo vs TRADE:", options: ["Son lo mismo", "TRADE es legal, Falso A. es fraude", "Falso A. es mercantil", "TRADE no paga cuota"], ans: 1 },
+    { q: "Un TRADE factura a un solo cliente al menos el:", options: ["50%", "75%", "90%", "100%"], ans: 1 },
+    { q: "¿Los funcionarios se rigen por el Estatuto?", options: ["Sí", "No (Derecho Administrativo)", "Solo interinos", "Solo vacaciones"], ans: 1 },
+    { q: "Trabajos por amistad o buena vecindad:", options: ["Relación Especial", "Excluidos del D. Laboral", "Salario Mínimo", "Alta en SS"], ans: 1 },
+    { q: "Las Relaciones Laborales Especiales:", options: ["Son ilegales", "Tienen normas propias por su naturaleza", "Solo para famosos", "Sin vacaciones"], ans: 1 },
+    { q: "Ejemplo de Relación Laboral Especial:", options: ["Camarero", "Profesor", "Deportista profesional", "Administrativo"], ans: 2 },
+    { q: "La Alta Dirección es:", options: ["Relación común", "Relación especial", "Autónomo", "Voluntariado"], ans: 1 },
+    { q: "Los presos que trabajan en la cárcel:", options: ["No pueden trabajar", "Relación Laboral Especial", "Funcionarios", "Falsos autónomos"], ans: 1 },
+    { q: "En la cúspide de la pirámide normativa está:", options: ["Constitución", "Derecho UE", "Convenio", "Contrato"], ans: 1 },
+    { q: "Justo debajo de la UE está:", options: ["Reglamentos", "Constitución Española", "Ordenanzas", "Contrato"], ans: 1 },
+    { q: "Los Tratados Internacionales están:", options: ["Debajo Constitución, sobre Leyes", "Sobre Constitución", "Nivel Convenios", "Base pirámide"], ans: 0 },
+    { q: "¿Qué es el Estatuto de los Trabajadores?", options: ["Reglamento", "Ley básica laboral", "Acuerdo verbal", "Directiva"], ans: 1 },
+    { q: "Principio de Jerarquía Normativa:", options: ["Jefe manda", "Norma inferior no contradice a superior", "Ley antigua manda", "Contrato manda"], ans: 1 },
+    { q: "La Costumbre Laboral se aplica:", options: ["Siempre", "Si no hay ley/contrato (Defecto)", "Nunca", "Decisión del jefe"], ans: 1 },
+    { q: "Un Reglamento (Real Decreto) sirve para:", options: ["Cambiar Ley Orgánica", "Desarrollar una Ley", "Contradecir Constitución", "Eliminar derechos"], ans: 1 },
+    { q: "Los Convenios de la OIT son:", options: ["Tratados Internacionales", "Leyes nacionales", "Sugerencias", "Contratos"], ans: 0 },
+    { q: "¿Puede el contrato empeorar el Convenio?", options: ["Sí", "No (Nulo por Jerarquía)", "Sí, por crisis", "Temporalmente"], ans: 1 },
+    { q: "¿Qué norma regula un sector específico?", options: ["Constitución", "Estatuto", "Convenio Colectivo", "Código Civil"], ans: 2 },
+    { q: "El contrato de trabajo está en:", options: ["Cima pirámide", "Base pirámide", "Sobre Ley", "Fuera pirámide"], ans: 1 },
+    { q: "Principio de Norma Mínima:", options: ["Normas superiores marcan suelo de derechos", "Aplicar mínimo posible", "Mínimo esfuerzo", "SMI es máximo"], ans: 0 },
+    { q: "Principio de Norma más Favorable aplica si:", options: ["Duda entre dos normas vigentes", "Trabajador elige", "Empresa elige", "No hay ley"], ans: 0 },
+    { q: "La comparación de normas se hace:", options: ["Artículo por artículo", "En cómputo anual (global)", "Solo salario", "Solo vacaciones"], ans: 1 },
+    { q: "Principio de Irrenunciabilidad impide:", options: ["Renunciar al trabajo", "Renunciar derechos mínimos", "Despedir", "Contratos temporales"], ans: 1 },
+    { q: "Renunciar a vacaciones por dinero es:", options: ["Válido", "Nulo de pleno derecho", "Válido ante notario", "Depende"], ans: 1 },
+    { q: "In Dubio Pro Operario significa:", options: ["Operario tiene razón", "Duda interpretativa favorece trabajador", "Juez operario", "Favorece empresario"], ans: 1 },
+    { q: "Condición más Beneficiosa es:", options: ["Mejora voluntaria adquirida", "Mejor cláusula", "SMI", "Error administrativo"], ans: 0 },
+    { q: "¿Qué es un Convenio Colectivo?", options: ["Reunión amigos", "Pacto Sindicatos-Patronal con fuerza ley", "Manual empresa", "Ley del Parlamento"], ans: 1 },
+    { q: "Eficacia 'Erga Omnes' significa:", options: ["Solo hombres", "Obliga a todos (afiliados o no)", "Solo afiliados", "Opcional"], ans: 1 },
+    { q: "Las Tablas Salariales definen:", options: ["Horario comida", "Sueldo base por categoría", "Sanciones", "Calendario"], ans: 1 },
+    { q: "Los Trienios son:", options: ["Prueba 3 años", "Plus antigüedad", "Contrato formativo", "Pagas extra"], ans: 1 },
+    { q: "Régimen Disciplinario regula:", options: ["Ropa", "Faltas y sanciones", "Descansos", "Fiestas"], ans: 1 },
+    { q: "Sanción no tipificada en Convenio/Ley:", options: ["Empresa inventa", "Es nula", "Sanción media", "Decide juez"], ans: 1 },
+    { q: "Ultraactividad es:", options: ["Convenio muy activo", "Vigencia tras caducidad", "No huelga", "Horas extra"], ans: 1 },
+    { q: "Objetivo de Ultraactividad:", options: ["Asustar", "Proteger derechos mientras se negocia", "Subir sueldo", "Jubilación"], ans: 1 },
+    { q: "Sin Ultraactividad, al caducar se aplicaría:", options: ["Convenio anterior", "Estatuto (mínimos básicos)", "Igual para siempre", "Cierre empresa"], ans: 1 },
+    { q: "Paz Social en convenio implica:", options: ["No discutir", "No huelgas para alterar lo pactado", "Amistad", "No despidos"], ans: 1 },
+    { q: "Contrato 30 días vac. vs Convenio 25:", options: ["25 (Superior)", "30 (Más favorable)", "27.5", "Nulo"], ans: 1 },
+    { q: "¿Quién negocia convenios?", options: ["Gobierno-Jueces", "Sindicatos-Patronal", "Trabajadores solos", "UE"], ans: 1 },
+    { q: "La UE interviene mediante:", options: ["Convenios", "Reglamentos y Directivas", "Leyes Orgánicas", "Decretos"], ans: 1 }
+];
+
+const definitionsBase = [
+    { term: "Derecho Tuitivo", def: "Derecho protector creado para equilibrar la desigualdad de poder entre empresario y trabajador." },
+    { term: "Personalidad", def: "El trabajo debe ser realizado por la persona contratada, sin posibilidad de enviar sustitutos." },
+    { term: "Voluntariedad", def: "Libertad para prestar el trabajo y para finalizar la relación laboral (dimisión)." },
+    { term: "Ajenidad en los Frutos", def: "El resultado del trabajo pertenece a la empresa desde su creación, no al trabajador." },
+    { term: "Ajenidad en los Riesgos", def: "El trabajador cobra su salario ajeno a la marcha económica (pérdidas) de la empresa." },
+    { term: "Dependencia", def: "Estar bajo el ámbito de organización y dirección del empresario (horarios, órdenes)." },
+    { term: "Retribución", def: "Compensación económica obligatoria. Sin salario, no hay relación laboral." },
+    { term: "Falso Autónomo", def: "Fraude donde un trabajador real es obligado a ser autónomo para ahorrar costes a la empresa." },
+    { term: "TRADE", def: "Autónomo que factura al menos el 75% de sus ingresos a un solo cliente." },
+    { term: "Relaciones Especiales", def: "Trabajos con normas propias al margen del Estatuto (ej. artistas, deportistas, alta dirección)." },
+    { term: "Principio de Jerarquía", def: "Una norma de rango inferior nunca puede contradecir o empeorar a una superior." },
+    { term: "Principio de Norma Mínima", def: "Las normas superiores marcan un suelo de derechos que las inferiores deben respetar." },
+    { term: "Norma más Favorable", def: "Ante dos normas vigentes, se aplica la mejor para el trabajador en cómputo anual." },
+    { term: "Irrenunciabilidad", def: "Es nulo cualquier pacto donde el trabajador renuncie a derechos mínimos legales." },
+    { term: "Condición más Beneficiosa", def: "Mejora voluntaria concedida por la empresa que se consolida como derecho adquirido." },
+    { term: "Convenio Colectivo", def: "Pacto con fuerza de ley entre sindicatos y patronal que regula un sector." },
+    { term: "Eficacia Erga Omnes", def: "El convenio obliga a todos los trabajadores del ámbito, estén o no afiliados." },
+    { term: "Tablas Salariales", def: "Documento del convenio que fija el sueldo base según la categoría profesional." },
+    { term: "Ultraactividad", def: "Vigencia indefinida de un convenio caducado hasta que se firme uno nuevo." },
+    { term: "Paz Social", def: "Compromiso de no hacer huelgas para cambiar lo pactado mientras el convenio esté vigente." }
+];
+
+const qaCardsBase = [
+    { term: "¿Qué significa derecho 'Tuitivo'?", def: "Derecho protector para equilibrar la desigualdad empresario-trabajador." },
+    { term: "Objetivo del Derecho Laboral", def: "Proteger a la parte débil (trabajador) frente al poder empresarial." },
+    { term: "¿Cuántos requisitos laborales hay?", def: "Cinco, y deben darse todos simultáneamente." },
+    { term: "Requisito de Personalidad", def: "El trabajo es 'intuitu personae': no puedes enviar sustitutos." },
+    { term: "Requisito de Voluntariedad", def: "Libertad para contratar y para dimitir." },
+    { term: "Ajenidad en los Frutos", def: "El resultado del trabajo pertenece a la empresa desde el inicio." },
+    { term: "Ajenidad en los Riesgos", def: "El trabajador cobra siempre, aunque la empresa tenga pérdidas." },
+    { term: "Requisito de Retribución", def: "El trabajo debe ser pagado. Si es gratis, no es laboral." },
+    { term: "Requisito de Dependencia", def: "Estar bajo la organización y dirección (órdenes) de la empresa." },
+    { term: "Indicio de Dependencia", def: "Tener un horario fijo impuesto y usar materiales de la empresa." },
+    { term: "Falso Autónomo", def: "Fraude de ley: trabajador real obligado a ser autónomo ilegalmente." },
+    { term: "Falso Autónomo vs TRADE", def: "Falso Autónomo es ilegal/fraude; TRADE es legal y regulado." },
+    { term: "Definición de TRADE", def: "Autónomo que factura el 75% o más a un solo cliente." },
+    { term: "Funcionarios Públicos", def: "Se rigen por Derecho Administrativo, no por el Estatuto Laboral." },
+    { term: "Trabajos de Amistad", def: "Están excluidos del Derecho Laboral (no son empleo)." },
+    { term: "Relaciones Laborales Especiales", def: "Trabajos peculiares con normas propias (ej. artistas, deportistas)." },
+    { term: "Ejemplo Relación Especial", def: "Deportistas profesionales, Estibadores, Médicos MIR." },
+    { term: "Alta Dirección", def: "Es una Relación Laboral Especial con menor protección." },
+    { term: "Presos en instituciones", def: "Tienen una relación laboral especial regulada." },
+    { term: "Cúspide Pirámide Normativa", def: "Derecho Comunitario (Unión Europea)." },
+    { term: "Posición Constitución", def: "Debajo de la UE/Tratados, encima de las Leyes." },
+    { term: "Posición Tratados Internacionales", def: "Supra-legal (encima de leyes) e infra-constitucional." },
+    { term: "Estatuto de los Trabajadores", def: "Ley básica que regula las relaciones laborales en España." },
+    { term: "Principio de Jerarquía", def: "Norma inferior no puede contradecir a superior (salvo mejora)." },
+    { term: "Costumbre Laboral", def: "Solo aplica si es local/profesional y no hay ley ni contrato." },
+    { term: "Función de Reglamentos", def: "Desarrollar leyes sin contradecirlas." },
+    { term: "Convenios de la OIT", def: "Son Tratados Internacionales de obligado cumplimiento." },
+    { term: "Jerarquía Contrato vs Convenio", def: "Contrato no puede empeorar el Convenio (sería nulo)." },
+    { term: "Regulación Sectorial", def: "Se hace mediante el Convenio Colectivo." },
+    { term: "Posición del Contrato", def: "Base de la pirámide; respeta todas las normas superiores." },
+    { term: "Principio de Norma Mínima", def: "Superiores marcan suelo de derechos inquebrantable." },
+    { term: "Principio Norma Más Favorable", def: "Ante dos normas vigentes, se aplica la mejor (cómputo anual)." },
+    { term: "Comparación de Normas", def: "Globalmente y en cómputo anual (no punto por punto)." },
+    { term: "Principio de Irrenunciabilidad", def: "Nulo renunciar a derechos mínimos de ley/convenio." },
+    { term: "Renuncia a vacaciones", def: "Nula de pleno derecho, aunque se pague dinero." },
+    { term: "In Dubio Pro Operario", def: "Duda de interpretación judicial favorece al trabajador." },
+    { term: "Condición más Beneficiosa", def: "Mejora voluntaria de la empresa que se consolida como derecho." },
+    { term: "Convenio Colectivo", def: "Pacto fuerza de ley Sindicatos-Patronal para un sector." },
+    { term: "Eficacia Erga Omnes", def: "Obliga a TODOS (afiliados o no) en su ámbito." },
+    { term: "Tablas Salariales", def: "Fijan el sueldo base por categoría profesional." },
+    { term: "Trienios", def: "Plus de antigüedad (cada 3 años) común en convenios." },
+    { term: "Régimen Disciplinario", def: "Lista faltas y sanciones exactas en el convenio." },
+    { term: "Nulla poena sine lege", def: "No hay sanción si la falta no está tipificada escrita." },
+    { term: "Ultraactividad", def: "Vigencia indefinida de convenio caducado hasta el nuevo." },
+    { term: "Objetivo Ultraactividad", def: "Proteger derechos y evitar vacíos durante negociación." },
+    { term: "Sin Ultraactividad", def: "Riesgo de perder pluses y caer al salario mínimo." },
+    { term: "Paz Social", def: "No hacer huelgas para cambiar lo ya pactado en convenio." },
+    { term: "Contrato 30 días vs Convenio 25", def: "30 días (Condición más beneficiosa y favorable)." },
+    { term: "Negociadores Convenio", def: "Sindicatos (trabajadores) y Patronal (empresarios)." },
+    { term: "Normas UE", def: "Reglamentos (directos) y Directivas (transposición)." }
+];
+
+const casesBase = [
+    { 
+        scenario: "Tu hermano abre un bar y te pide que vayas los sábados a echarle una mano poniendo copas. No te paga nada, solo te invita a cenar al cerrar por agradecimiento familiar. Un inspector de trabajo entra.",
+        q: "¿Existe una relación laboral?", 
+        options: ["Sí, porque hay trabajo físico.", "No, son trabajos de amistad/benevolencia (falta Retribución).", "Sí, es un contrato en prácticas."], 
+        ans: 1,
+        explanation: "Falta el requisito de 'Retribución'. Los trabajos familiares o de amistad, si no son asalariados, están excluidos del Derecho Laboral."
+    },
+    { 
+        scenario: "Carlos es diseñador. Va a la oficina de 'Creativos S.L.' de 9 a 18h, usa el ordenador de la empresa y recibe órdenes del jefe. Sin embargo, la empresa le obliga a facturarles como autónomo a fin de mes.",
+        q: "¿Cuál es su situación legal?", 
+        options: ["Es un Falso Autónomo (Fraude de Ley).", "Es un TRADE legal.", "Es un autónomo común porque firma facturas."], 
+        ans: 0,
+        explanation: "Cumple los requisitos de laboralidad (Dependencia y Ajenidad), pero se encubre bajo una forma mercantil. Es un fraude."
+    },
+    { 
+        scenario: "Trabajando de camarero, se te cae una bandeja con 10 copas y se rompen. Tu jefe te dice que te descontará los 50€ que valen de tu nómina a fin de mes.",
+        q: "¿Es legal esta acción?", 
+        options: ["Es justo, quien rompe paga.", "Ilegal, por el principio de Ajenidad en los Riesgos.", "Legal si lo pone en el contrato."], 
+        ans: 1,
+        explanation: "El empresario asume los beneficios, pero también los riesgos. No puede trasladar el riesgo del negocio al sueldo del trabajador."
+    },
+    { 
+        scenario: "Tienes mucho trabajo y tu jefe te ofrece: 'Si renuncias a tus 30 días de vacaciones este año, te pago un bono extra de 3.000€'. Tú estás de acuerdo y firmáis un papel.",
+        q: "¿Es válido el acuerdo?", 
+        options: ["El acuerdo es válido (libertad de pacto).", "El acuerdo es nulo (Principio de Irrenunciabilidad).", "Solo es válido si te pagan más."], 
+        ans: 1,
+        explanation: "Los derechos mínimos (como las vacaciones) son irrenunciables. Ese pacto es nulo de pleno derecho."
+    },
+    { 
+        scenario: "Has sido contratado como profesor de inglés. Un día estás enfermo y envías a tu primo, que sabe mucho inglés, para que dé la clase por ti.",
+        q: "¿Es correcto?", 
+        options: ["Correcto, lo importante es que se dé la clase.", "Incumplimiento grave, falta el requisito de Personalidad.", "Correcto si tu primo cobra la mitad."], 
+        ans: 1,
+        explanation: "El contrato de trabajo es 'intuitu personae' (Personalidad). Te contratan a ti por ser tú. No puedes enviar sustitutos."
+    },
+    { 
+        scenario: "El Estatuto de los Trabajadores dice que tienes 30 días de vacaciones. Tu Convenio Colectivo dice que tienes 35 días. Tu contrato dice que tienes 32.",
+        q: "¿Cuántos días de vacaciones tienes?", 
+        options: ["30 (lo que dice la Ley).", "32 (lo que firmaste).", "35 (Norma más favorable)."], 
+        ans: 2,
+        explanation: "Se aplica el Principio de Norma Más Favorable. Entre todas las normas vigentes, se elige la mejor para el trabajador."
+    },
+    { 
+        scenario: "La empresa lleva 15 años dando una Cesta de Navidad. Este año, sin justificación económica, el jefe decide quitarla unilateralmente diciendo que 'era un regalo'.",
+        q: "¿Puede hacerlo?", 
+        options: ["Puede quitarla, es un regalo voluntario.", "No puede, es una Condición Más Beneficiosa consolidada.", "Puede quitarla si avisa con 15 días."], 
+        ans: 1,
+        explanation: "Si una mejora voluntaria se repite en el tiempo, se consolida como derecho adquirido (Condición Más Beneficiosa)."
+    },
+    { 
+        scenario: "El Convenio de tu empresa caducó hace un año y los sindicatos no logran firmar uno nuevo. La empresa dice que ahora os baja el sueldo al Salario Mínimo.",
+        q: "¿Es correcto?", 
+        options: ["Sí, sin convenio no hay tablas salariales.", "No, se aplica la Ultraactividad.", "No, se aplica el convenio de otra provincia."], 
+        ans: 1,
+        explanation: "Por la Ultraactividad, el convenio caducado sigue vivo indefinidamente hasta que se firme uno nuevo."
+    },
+    { 
+        scenario: "Llegas tarde 5 minutos. El jefe se enfada y te dice: 'Como castigo, mañana vendrás a limpiar los baños, aunque seas administrativo'. Esa sanción no está en el Convenio.",
+        q: "¿Es legal la sanción?", 
+        options: ["Tienes que hacerlo, es una orden directa.", "Es ilegal (Nulla poena sine lege).", "Es legal si te paga un extra."], 
+        ans: 1,
+        explanation: "Las sanciones deben estar tipificadas en el Convenio. El empresario no puede inventarse castigos."
+    },
+    { 
+        scenario: "Llamas a un fontanero para arreglar un grifo en tu casa. Él trae sus herramientas, decide cuánto cobra y viene a la hora que le viene bien.",
+        q: "¿Qué relación tenéis?", 
+        options: ["Laboral (tú eres el empresario).", "Civil/Mercantil (Autónomo).", "Falso Autónomo."], 
+        ans: 1,
+        explanation: "No hay dependencia (se organiza él solo) ni ajenidad. Es un trabajador por cuenta propia dando un servicio."
+    },
+    { 
+        scenario: "Una ley española dice que un permiso dura 2 días. Una Directiva de la Unión Europea dice que debe durar 5 días.",
+        q: "¿Qué norma se aplica?", 
+        options: ["La Ley Española (Soberanía nacional).", "La norma de la UE (Jerarquía).", "Lo que decida el empresario."], 
+        ans: 1,
+        explanation: "En la pirámide normativa, el Derecho Comunitario de la UE está en la cúspide, por encima de las leyes nacionales."
+    },
+    { 
+        scenario: "Marta es traductora. Trabaja desde casa con su ordenador. El 85% de sus ingresos provienen de una sola editorial.",
+        q: "¿Cuál es su figura legal?", 
+        options: ["Falsa Autónoma.", "Trabajadora por Cuenta Ajena.", "TRADE (Autónomo Económicamente Dependiente)."], 
+        ans: 2,
+        explanation: "Es autónoma pero depende económicamente de un cliente (>75%), por lo que es TRADE, una figura legal."
+    },
+    { 
+        scenario: "Un futbolista de 1ª División firma un contrato. El club dice que se rigen por el Estatuto de los Trabajadores común.",
+        q: "¿Es correcto?", 
+        options: ["Sí, todos somos trabajadores iguales.", "No, es una Relación Laboral Especial.", "No, los futbolistas son autónomos."], 
+        ans: 1,
+        explanation: "Los deportistas profesionales tienen una Relación Laboral Especial debido a las particularidades de su trabajo."
+    },
+    { 
+        scenario: "El Convenio marca un salario de 1.200€. El empresario te ofrece un contrato por 1.000€ por crisis, y tú aceptas.",
+        q: "¿Es válido el salario?", 
+        options: ["Sí, por mutuo acuerdo.", "No, es nulo (Jerarquía/Norma Mínima).", "Sí, si dura menos de 6 meses."], 
+        ans: 1,
+        explanation: "Un contrato (rango inferior) nunca puede establecer condiciones peores que el Convenio (rango superior)."
+    },
+    { 
+        scenario: "Llevas 4 años en la empresa. Reclamas que deberían pagarte más por antigüedad, pero tu convenio no dice nada al respecto.",
+        q: "¿Tienes derecho?", 
+        options: ["Sí, el Estatuto obliga a pagar antigüedad.", "No, solo si el Convenio lo regula (Trienios).", "Depende de la voluntad del jefe."], 
+        ans: 1,
+        explanation: "El Estatuto ya no obliga a pagar antigüedad. Solo es obligatorio si lo marca expresamente el Convenio Colectivo."
+    }
+];
+
+/* ---------------- HELPERS ---------------- */
+function shuffleInPlace(arr){
+  for(let i=arr.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [arr[i],arr[j]]=[arr[j],arr[i]];
+  }
+  return arr;
+}
+function cloneQuestions(arr){
+  return arr.map(q=>({q:q.q, options:[...q.options], ans:q.ans}));
+}
+
+/* ---------------- BESTS ---------------- */
+function loadBests(){
+  const bestQuiz = JSON.parse(localStorage.getItem('adn_best_quiz')||'{"score":0,"total":50,"streak":0}');
+  const bestCases = JSON.parse(localStorage.getItem('adn_best_cases')||'{"score":0,"total":15}');
+  document.getElementById('bestScore').textContent = `${bestQuiz.score}/${bestQuiz.total}`;
+  document.getElementById('bestStreak').textContent = `${bestQuiz.streak}`;
+  document.getElementById('bestCases').textContent = `${bestCases.score}/${bestCases.total}`;
+}
+loadBests();
+
+/* ---------------- NAV ---------------- */
+function hideAll(){
+  ['menu','quiz','cases','flashcards','definitions','final'].forEach(id=>document.getElementById(id).classList.add('hidden'));
+}
+function goHome(){
+  hideAll();
+  document.getElementById('menu').classList.remove('hidden');
+  loadBests();
+}
+
+/* ---------------- QUIZ ---------------- */
+let questions=[], currentQ=0, score=0, streak=0, bestStreakRun=0, isChallenge=false;
+
+function startQuiz(challenge){
+  isChallenge=!!challenge;
+  questions = cloneQuestions(questionsBase);
+
+  if(isChallenge) shuffleInPlace(questions);
+
+  if(isChallenge){
+    // shuffle options inside each question while keeping correct answer index
+    questions = questions.map(item=>{
+      const pairs=item.options.map((t,idx)=>({t,idx}));
+      shuffleInPlace(pairs);
+      const newOptions=pairs.map(p=>p.t);
+      const newAns=pairs.findIndex(p=>p.idx===item.ans);
+      return { q:item.q, options:newOptions, ans:newAns };
+    });
+  }
+
+  currentQ=0; score=0; streak=0; bestStreakRun=0;
+  hideAll();
+  document.getElementById('quiz').classList.remove('hidden');
+  document.getElementById('modePill').textContent = isChallenge ? "🎯 Modo Reto" : "📝 Simulacro";
+  showToast(isChallenge ? "🎯 Modo Reto: ¡a por el récord!" : "📝 Simulacro: ¡vamos!");
+  loadQuestion();
+}
+
+function loadQuestion(){
+  const q = questions[currentQ];
+  document.getElementById('q-progress').textContent = `Pregunta ${currentQ+1}/${questions.length}`;
+  document.getElementById('score').textContent = score;
+  document.getElementById('streak').textContent = streak;
+  document.getElementById('question-text').textContent = q.q;
+
+  const cont=document.getElementById('options-container');
+  cont.innerHTML='';
+  const fb=document.getElementById('feedback');
+  fb.classList.add('hidden'); fb.classList.remove('ok','bad');
+  document.getElementById('next-btn').classList.add('hidden');
+
+  q.options.forEach((opt,i)=>{
+    const b=document.createElement('button');
+    b.className='btn option';
+    b.textContent=opt;
+    b.onclick=()=>checkAnswer(i,q.ans,b);
+    cont.appendChild(b);
+  });
+}
+
+function motivationalToasts(){
+  if(streak===3) showToast("💪 Vas bien: 3 seguidas");
+  if(streak===5) showToast("🔥 ¡En racha! 5 seguidas");
+  if(streak===8) showToast("🚀 Nivel pro: 8 seguidas");
+  if(streak===10) showToast("🏆 ¡Modo máquina! 10 seguidas");
+  const pct = Math.round(((currentQ+1)/questions.length)*100);
+  if(pct===50) showToast("⏳ Mitad del camino. ¡Sigue!");
+  if(pct===80) showToast("⚡ Último sprint: ¡ya casi!");
+}
+
+function checkAnswer(selected, correct, btnElement){
+  document.querySelectorAll('#options-container .option').forEach(b=>b.disabled=true);
+
+  const fb=document.getElementById('feedback');
+  fb.classList.remove('hidden');
+
+  if(selected===correct){
+    btnElement.classList.add('correct');
+    fb.textContent="✅ Correcto";
+    fb.classList.add('ok');
+    score++;
+    streak++;
+    bestStreakRun = Math.max(bestStreakRun, streak);
+    sCorrect();
+    motivationalToasts();
+  }else{
+    btnElement.classList.add('wrong');
+    document.querySelectorAll('#options-container .option')[correct].classList.add('correct');
+    fb.textContent="❌ Incorrecto";
+    fb.classList.add('bad');
+    sWrong();
+    if(streak>=3) showToast("😅 Se rompió la racha… ¡vuelve a arrancar!");
+    streak=0;
+  }
+  document.getElementById('score').textContent = score;
+  document.getElementById('streak').textContent = streak;
+  document.getElementById('next-btn').classList.remove('hidden');
+}
+
+function nextQuestion(){
+  currentQ++;
+  if(currentQ<questions.length){
+    loadQuestion();
+  }else{
+    endRun("quiz");
+  }
+}
+
+/* ---------------- CASES ---------------- */
+let cases=[], currentCase=0, casesScore=0;
+
+function startCases(){
+  cases = casesBase.map(c=>({scenario:c.scenario, q:c.q, options:[...c.options], ans:c.ans, explanation:c.explanation}));
+  shuffleInPlace(cases); // make it dynamic too
+  currentCase=0; casesScore=0;
+
+  hideAll();
+  document.getElementById('cases').classList.remove('hidden');
+  showToast("⚖️ Casos: piensa como inspector/a 😉");
+  loadCase();
+}
+
+function loadCase(){
+  const c = cases[currentCase];
+  document.getElementById('c-progress').textContent = `Caso ${currentCase+1}/${cases.length}`;
+  document.getElementById('c-score').textContent = casesScore;
+  document.getElementById('case-scenario').textContent = c.scenario;
+  document.getElementById('case-q').textContent = c.q;
+
+  const cont=document.getElementById('case-options');
+  cont.innerHTML='';
+  const expl=document.getElementById('case-expl');
+  expl.classList.add('hidden'); expl.classList.remove('ok','bad');
+  document.getElementById('case-next').classList.add('hidden');
+
+  // shuffle options for cases too (keep correct index)
+  const pairs = c.options.map((t,idx)=>({t,idx}));
+  shuffleInPlace(pairs);
+  const optionsShuffled = pairs.map(p=>p.t);
+  const newAns = pairs.findIndex(p=>p.idx===c.ans);
+
+  optionsShuffled.forEach((opt,i)=>{
+    const b=document.createElement('button');
+    b.className='btn option';
+    b.textContent=opt;
+    b.onclick=()=>checkCase(i,newAns,b,c.explanation, optionsShuffled, newAns);
+    cont.appendChild(b);
+  });
+}
+
+function checkCase(selected, correct, btn, explanation, opts, ansIdx){
+  document.querySelectorAll('#case-options .option').forEach(b=>b.disabled=true);
+  const expl=document.getElementById('case-expl');
+  expl.classList.remove('hidden');
+
+  if(selected===correct){
+    btn.classList.add('correct');
+    casesScore++;
+    expl.textContent="✅ Correcto. " + explanation;
+    expl.classList.add('ok');
+    sCorrect();
+    showToast("💡 Bien razonado");
+  }else{
+    btn.classList.add('wrong');
+    document.querySelectorAll('#case-options .option')[correct].classList.add('correct');
+    expl.textContent="❌ Incorrecto. " + explanation;
+    expl.classList.add('bad');
+    sWrong();
+    showToast("🧠 Ojo: mira la explicación");
+  }
+  document.getElementById('c-score').textContent = casesScore;
+  document.getElementById('case-next').classList.remove('hidden');
+}
+
+function nextCase(){
+  currentCase++;
+  if(currentCase<cases.length){
+    loadCase();
+  }else{
+    endRun("cases");
+  }
+}
+
+/* ---------------- END / MEDALS ---------------- */
+let lastMode = null;
+
+function medalForPct(pct){
+  if(pct>=0.86) return "🥇";
+  if(pct>=0.66) return "🥈";
+  return "🥉";
+}
+function labelForPct(pct){
+  if(pct>=0.86) return "🔥 Nivel PRO";
+  if(pct>=0.66) return "💪 Buen nivel";
+  return "✅ A seguir practicando";
+}
+
+function endRun(mode){
+  lastMode = mode;
+  hideAll();
+  document.getElementById('final').classList.remove('hidden');
+  sEnd();
+
+  if(mode==="quiz"){
+    const total = questions.length;
+    const pct = total ? (score/total) : 0;
+    document.getElementById('finalTitle').textContent = `Test (${isChallenge ? "Modo Reto" : "Simulacro"}) · ${labelForPct(pct)}`;
+    document.getElementById('finalScore').textContent = `${score}/${total}`;
+    document.getElementById('finalExtraCard').classList.remove('hidden');
+    document.getElementById('finalExtra').textContent = `${bestStreakRun}`;
+    document.getElementById('finalMedal').textContent = medalForPct(pct);
+
+    // save bests (score + streak)
+    const stored = JSON.parse(localStorage.getItem('adn_best_quiz')||'{"score":0,"total":50,"streak":0}');
+    const newBest = {
+      score: Math.max(stored.score, score),
+      total: total,
+      streak: Math.max(stored.streak, bestStreakRun)
+    };
+    localStorage.setItem('adn_best_quiz', JSON.stringify(newBest));
+
+    document.getElementById('finalBest').textContent = `🏆 ${newBest.score}/${newBest.total} · 🔥 racha ${newBest.streak}`;
+    showToast((score>stored.score || bestStreakRun>stored.streak) ? "🏆 ¡Nuevo récord guardado!" : "✅ Partida terminada");
+  }else{
+    const total = cases.length;
+    const pct = total ? (casesScore/total) : 0;
+    document.getElementById('finalTitle').textContent = `Casos Prácticos · ${labelForPct(pct)}`;
+    document.getElementById('finalScore').textContent = `${casesScore}/${total}`;
+    document.getElementById('finalExtraCard').classList.add('hidden');
+    document.getElementById('finalMedal').textContent = medalForPct(pct);
+
+    const stored = JSON.parse(localStorage.getItem('adn_best_cases')||'{"score":0,"total":15}');
+    const newBest = { score: Math.max(stored.score, casesScore), total: total };
+    localStorage.setItem('adn_best_cases', JSON.stringify(newBest));
+
+    document.getElementById('finalBest').textContent = `🏆 ${newBest.score}/${newBest.total}`;
+    showToast((casesScore>stored.score) ? "🏆 ¡Nuevo récord de casos!" : "✅ Casos terminados");
+  }
+
+  loadBests();
+}
+
+function replay(){
+  if(lastMode==="cases") startCases();
+  else startQuiz(isChallenge);
+}
+
+/* ---------------- FLASHCARDS ---------------- */
+let cards=[], currentCard=0, currentDeck='defs';
+
+function setActiveTab(deck){
+  document.getElementById('tabDefs').classList.toggle('active', deck==='defs');
+  document.getElementById('tabQA').classList.toggle('active', deck==='qa');
+}
+function deckName(deck){ return deck==='defs' ? "Definiciones" : "Pregunta→Respuesta"; }
+
+function startFlashcards(deck='defs'){
+  hideAll();
+  document.getElementById('flashcards').classList.remove('hidden');
+  switchDeck(deck, true);
+  showToast(deck==='defs' ? "🧠 Flashcards: definiciones" : "⚡ Flashcards: pregunta→respuesta");
+}
+
+function switchDeck(deck, first=false){
+  currentDeck=deck;
+  setActiveTab(deck);
+  document.getElementById('fcTitle').textContent = deck==='defs' ? "🧠 Flashcards (Definiciones)" : "⚡ Flashcards (Pregunta→Respuesta)";
+  document.getElementById('fcDeckName').textContent = deckName(deck);
+
+  cards = (deck==='defs' ? definitionsBase : qaCardsBase).map(d=>({term:d.term, def:d.def}));
+  shuffleInPlace(cards);
+  currentCard=0;
+  document.getElementById('fcShuffleState').textContent = "Sí";
+  loadCard();
+  if(!first) showToast("🔁 Mazo: " + deckName(deck));
+}
+
+function reshuffleCards(){
+  shuffleInPlace(cards);
+  currentCard=0;
+  document.getElementById('fcShuffleState').textContent = "Sí";
+  loadCard();
+  showToast("🔀 Mazo barajado");
+}
+
+function loadCard(){
+  const c=cards[currentCard];
+  document.getElementById('fc-front').textContent = c.term;
+  document.getElementById('fc-back').textContent = c.def;
+  document.getElementById('fcProg').textContent = `${currentCard+1}/${cards.length}`;
+  document.getElementById('cardEl').classList.remove('flipped');
+}
+
+function nextCard(){
+  currentCard = (currentCard+1) % cards.length;
+  loadCard();
+  if(currentCard===0) showToast("🔁 Vuelta completa. ¡Otra ronda!");
+}
+
+/* ---------------- DICTIONARY ---------------- */
+function setDictActive(which){
+  document.getElementById('dictAll').classList.toggle('active', which==='all');
+  document.getElementById('dictDefs').classList.toggle('active', which==='defs');
+  document.getElementById('dictQA').classList.toggle('active', which==='qa');
+}
+function renderDictionary(which='all'){
+  setDictActive(which);
+  const list=document.getElementById('def-list');
+  let items=[];
+  if(which==='defs') items=definitionsBase;
+  else if(which==='qa') items=qaCardsBase;
+  else items=[...definitionsBase, ...qaCardsBase];
+
+  list.innerHTML = items.map(d=>`
+    <div class="def-item">
+      <b>${escapeHtml(d.term)}</b>
+      <div style="margin-top:6px;color:#333">${escapeHtml(d.def)}</div>
+    </div>`).join('');
+}
+function showDefinitions(){
+  hideAll();
+  document.getElementById('definitions').classList.remove('hidden');
+  renderDictionary('all');
+  showToast("📖 Diccionario listo");
+}
+
+/* ---------------- SAFETY: escape html ---------------- */
+function escapeHtml(str){
+  return String(str).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+</script>
+</body>
+</html>
